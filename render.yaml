@@ -1,0 +1,27 @@
+# Render Blueprint: one free web service for the whole app (Flask API + React build).
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repository -> Apply.
+# Free plan: the service sleeps after 15 idle minutes and its local files reset on
+# restart (the database and uploads are re-created from seed.py each start).
+services:
+  - type: web
+    name: yoursmedia-cloud
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: JWT_COOKIE_SECURE
+        value: "true"
+      - key: MAX_FILE_SIZE_MB
+        value: "25"
+      # Admin login for the seeded account admin@yoursmedia.cloud.
+      # Render generates a random password; read it in Dashboard -> Environment.
+      - key: SEED_ADMIN_PASSWORD
+        generateValue: true

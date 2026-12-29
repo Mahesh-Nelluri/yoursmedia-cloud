@@ -1,7 +1,7 @@
 """YoursMedia.cloud Flask application factory."""
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask, abort, jsonify, send_from_directory
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -68,6 +68,30 @@ def register_jwt_handlers(app):
         return error_response("Please sign in again to continue", 401, "fresh_token_required")
 
 
+def register_frontend(app):
+    """Serve the built React app (frontend/dist) from the same origin as /api.
+
+    Unknown non-API paths return index.html so client-side routes work on reload.
+    When the build folder is missing (development), nothing is registered.
+    """
+    dist = Path(app.config["FRONTEND_DIST"])
+    if not (dist / "index.html").is_file():
+        app.logger.info("Frontend build not found at %s; serving the API only.", dist)
+        return
+    dist_root = dist.resolve()
+
+    @app.get("/", defaults={"path": ""})
+    @app.get("/<path:path>")
+    def serve_frontend(path):
+        if path == "api" or path.startswith("api/"):
+            abort(404)
+        if path:
+            candidate = (dist_root / path).resolve()
+            if candidate.is_file() and dist_root in candidate.parents:
+                return send_from_directory(dist_root, str(candidate.relative_to(dist_root)))
+        return send_from_directory(dist_root, "index.html")
+
+
 def create_app(config_overrides=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(Config)
@@ -113,6 +137,8 @@ def create_app(config_overrides=None):
     @app.get("/api/health")
     def health():
         return jsonify({"status": "ok", "service": "yoursmedia-api"})
+
+    register_frontend(app)
 
     with app.app_context():
         db.create_all()

@@ -23,6 +23,9 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'instance' / 'yoursmedia.db'}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
+    # Built React front end served by Flask in production (npm run build in frontend/)
+    FRONTEND_DIST = os.getenv("FRONTEND_DIST") or str(BASE_DIR.parent / "frontend" / "dist")
+
     # Storage
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER") or str(BASE_DIR / "uploads")
     MAX_FILE_SIZE = int(float(os.getenv("MAX_FILE_SIZE_MB", "25")) * 1024 * 1024)

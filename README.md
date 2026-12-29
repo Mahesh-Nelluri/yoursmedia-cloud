@@ -1,5 +1,8 @@
- YoursMedia.cloud — Student Document & Resource Portal
- [![Live Demo](https://img.shields.io/badge/Live_Demo-Open_site-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://YOUR-DEPLOYED-SITE-URL)
+# YoursMedia.cloud — Student Document & Resource Portal
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_site-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://YOUR-DEPLOYED-SITE-URL)
+
+<!-- Replace YOUR-DEPLOYED-SITE-URL above with your deployed site link, for example https://yoursmedia.onrender.com -->
 
 A full-stack platform for students to discover, preview, download, bookmark and manage educational documents, with a secure administrator dashboard for document, category, user and analytics management.
 
@@ -82,6 +85,9 @@ The project was built from an empty workspace (no earlier code existed to audit)
 ```
 .
 ├── README.md
+├── Dockerfile                  # Single service: React build + Flask API (used by render.yaml)
+├── render.yaml                 # Render Blueprint (free web service)
+├── .dockerignore
 ├── docs/
 │   ├── API.md                  # Endpoint reference
 │   └── DEPLOYMENT.md           # Production deployment guide
@@ -180,6 +186,7 @@ These defaults are defined in `backend/.env.example`. Set your own values in `ba
 | `PORT` | `5000` | Backend port. |
 | `DATABASE_URL` | SQLite file in `backend/instance/yoursmedia.db` | SQLAlchemy database URL. |
 | `UPLOAD_FOLDER` | `backend/uploads` | Folder for stored document files. |
+| `FRONTEND_DIST` | `frontend/dist` | Built React files served by Flask at `/` when the folder exists (set in the Docker image). |
 | `MAX_FILE_SIZE_MB` | `25` | Per-file upload limit in megabytes. |
 | `JWT_EXPIRES_HOURS` | `12` | Session lifetime in hours. |
 | `JWT_COOKIE_SECURE` | `false` | Set `true` when the site runs over HTTPS. |
@@ -291,7 +298,21 @@ API clients can also send `Authorization: Bearer <token>` instead of cookies.
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). In short:
 
-1. Build the frontend with `npm run build` and serve `frontend/dist` with a web server (Nginx, Caddy, a static host or a Node server) that proxies `/api` to the Flask backend on the same origin.
+### One service with Docker (Render free plan)
+
+The `Dockerfile` builds the React app and lets Flask serve it at `/` together with `/api`. The `render.yaml` blueprint sets up one free web service:
+
+1. Push the repository to GitHub.
+2. In the Render Dashboard click **New** → **Blueprint**, pick this repository and click **Apply**.
+3. Render builds the Docker image, runs `seed.py`, and starts Gunicorn. Your site is at `https://<service-name>.onrender.com`.
+4. The admin password is the generated `SEED_ADMIN_PASSWORD` value in **Dashboard → Environment**. The admin email is `admin@yoursmedia.cloud`. Change the demo student password after the first sign-in.
+5. Put the site URL in the **Live Demo** button at the top of this README.
+
+Free plan limits: the service sleeps after 15 idle minutes (first visit takes about a minute), and its local files (SQLite database and uploads) reset on every restart, so the site returns to the seed data. Use a paid plan with a disk or an external database for permanent data.
+
+### Manual deployment on your own server
+
+1. Build the frontend with `npm run build` and serve `frontend/dist` with a web server (Nginx, Caddy, a static host or a Node server) that proxies `/api` to the Flask backend on the same origin. Alternatively set `FRONTEND_DIST` so Flask serves the build itself.
 2. Run the backend with a production WSGI server (for example Gunicorn) behind HTTPS.
 3. Set strong `SECRET_KEY` and `JWT_SECRET_KEY`, `JWT_COOKIE_SECURE=true`, and `CORS_ORIGINS` to your real site origin.
 4. Keep `backend/instance/` and `backend/uploads/` on persistent, backed-up storage.

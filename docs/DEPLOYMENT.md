@@ -6,7 +6,7 @@ This guide covers running the project in production. The development setup is in
 
 Production runs two processes behind one HTTPS origin:
 
-1. **Static frontend** — the files in `frontend/dist` (built with `npm run build`), served by Nginx, Caddy, a static host, or any static file server.
+1. **Static frontend** — the files in `frontend/dist` (built with `npm run build`), served by Nginx, Caddy, a static host, or any static file server. Alternatively let Flask serve them: set `FRONTEND_DIST` to the build folder (this is what the Docker image does, see section 7).
 2. **Flask API** — served by a production WSGI server such as Gunicorn, reachable at `/api` on the same origin.
 
 Serving both under one origin keeps the httpOnly auth cookie simple: no cross-site cookie rules and no CORS configuration are needed.
@@ -154,7 +154,27 @@ Never serve `backend/uploads/` directly from the web server. Files must go throu
 - `db.create_all()` creates missing tables on start but does not alter existing ones. Before changing models on a live database, add a migration tool (Flask-Migrate / Alembic) or write a manual migration.
 - To update the app: pull the new code, rebuild the frontend, reinstall backend requirements if they changed, restart Gunicorn, and reload the web server.
 
-## 7. Production checklist
+## 7. One-service deployment with Docker (Render free plan)
+
+The repository contains a `Dockerfile` and a Render Blueprint (`render.yaml`). One container serves both parts:
+
+- Stage 1 (`node:20-alpine`) runs `npm ci` and `npm run build` in `frontend/`.
+- Stage 2 (`python:3.12-slim`) installs `backend/requirements.txt` (includes Gunicorn). The built files go to `/app/frontend/dist`, and Flask serves them at `/` because `FRONTEND_DIST` points there. Unknown non-API paths return `index.html`; unknown `/api/*` paths still return JSON 404.
+- The start command runs `python seed.py` (safe on every start: existing records are kept) and then Gunicorn (`PORT` defaults to 8000 in the image).
+
+Render steps: **New** → **Blueprint** → select the GitHub repository → **Apply**. The blueprint creates one free web service and generates `SECRET_KEY`, `JWT_SECRET_KEY` and `SEED_ADMIN_PASSWORD`. Read the admin password in **Dashboard → Environment** (email `admin@yoursmedia.cloud`). `JWT_COOKIE_SECURE=true` is set because Render serves HTTPS.
+
+Limits of the free plan: the service sleeps after 15 idle minutes (first request wakes it in about one minute), and the filesystem is ephemeral. The database and uploaded files are rebuilt from the seed on each restart. For permanent data use a paid instance with a persistent disk, or set `DATABASE_URL` to a managed database.
+
+Test the image locally (Docker required):
+
+```bash
+docker build -t yoursmedia .
+docker run --rm -p 8000:8000 -e SECRET_KEY=dev -e JWT_SECRET_KEY=dev -e JWT_COOKIE_SECURE=false yoursmedia
+# open http://localhost:8000
+```
+
+## 8. Production checklist
 
 - [ ] Strong, unique `SECRET_KEY` and `JWT_SECRET_KEY`
 - [ ] `FLASK_DEBUG=false`
