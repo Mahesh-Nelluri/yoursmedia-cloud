@@ -1,8 +1,6 @@
 # YoursMedia.cloud — Student Document & Resource Portal
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_site-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://YOUR-DEPLOYED-SITE-URL)
-
-<!-- Replace YOUR-DEPLOYED-SITE-URL above with your deployed site link, for example https://yoursmedia.onrender.com -->
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_site-16a34a?style=for-the-badge&logo=googlechrome&logoColor=white)](https://yoursmedia-cloud.onrender.com)
 
 A full-stack platform for students to discover, preview, download, bookmark and manage educational documents, with a secure administrator dashboard for document, category, user and analytics management.
 
